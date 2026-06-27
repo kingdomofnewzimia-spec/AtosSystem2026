@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Interactive Animated Scale Model of the Atos System — Ringed Worlds Update</title>
+<style>
+  :root{
+    --bg:#050713;
+    --panel:rgba(9,13,31,.78);
+    --panel2:rgba(17,24,50,.78);
+    --line:rgba(154,183,255,.18);
+    --line2:rgba(154,183,255,.35);
+    --text:#f3f6ff;
+    --muted:#aab7d7;
+    --accent:#a9c7ff;
+    --accent2:#d6b06b;
+    --danger:#ffb3b3;
+    --good:#b5ffd6;
+    --shadow:0 20px 60px rgba(0,0,0,.42);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+  body{
+    background:
+      radial-gradient(circle at 25% 20%, rgba(68,99,180,.25), transparent 32%),
+      radial-gradient(circle at 80% 60%, rgba(123,88,175,.16), transparent 35%),
+      linear-gradient(180deg,#030511,#090b19 55%,#050713);
+  }
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .hud{position:fixed;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(290px,390px) 1fr minmax(280px,350px);grid-template-rows:auto 1fr auto;gap:14px;padding:14px}
+  .card{pointer-events:auto;background:linear-gradient(180deg,var(--panel),rgba(8,11,25,.72));border:1px solid rgba(183,205,255,.14);box-shadow:var(--shadow);backdrop-filter:blur(14px);border-radius:var(--radius)}
+  .title{grid-column:1/3;grid-row:1;padding:14px 16px}
+  h1{font-size:18px;line-height:1.15;margin:0 0 6px;letter-spacing:.02em}
+  .subtitle{color:var(--muted);font-size:12px;max-width:900px}
+  .sourceTag{display:inline-block;margin-left:8px;color:#07101f;background:linear-gradient(90deg,#b8ccff,#eed7a0);padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;vertical-align:1px}
+  .controls{grid-column:1;grid-row:2;align-self:start;padding:14px;max-height:calc(100vh - 160px);overflow:auto}
+  .details{grid-column:3;grid-row:1/3;align-self:start;padding:14px;max-height:calc(100vh - 28px);overflow:auto}
+  .legend{grid-column:1/4;grid-row:3;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:10px 0}
+  .row label{color:var(--muted);font-size:12px}
+  .row .value{font-variant-numeric:tabular-nums;color:#d9e3ff;font-size:12px}
+  input[type=range]{width:100%;accent-color:#a9c7ff}
+  select,button,input[type=checkbox]{font:inherit}
+  select,button{
+    color:var(--text);background:rgba(255,255,255,.08);border:1px solid rgba(196,214,255,.18);
+    border-radius:12px;padding:9px 10px;outline:none
+  }
+  select{width:100%}
+  button{cursor:pointer;transition:.16s transform,.16s background}
+  button:hover{background:rgba(255,255,255,.14)}
+  button:active{transform:translateY(1px)}
+  .buttonGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+  .wide{grid-column:1/-1}
+  .checkGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+  .check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;border:1px solid rgba(196,214,255,.12);background:rgba(255,255,255,.045);border-radius:12px;padding:8px}
+  .sectionTitle{margin:14px 0 8px;color:#eff4ff;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  .note{font-size:12px;color:var(--muted);border-left:3px solid rgba(169,199,255,.5);padding:8px 10px;background:rgba(169,199,255,.06);border-radius:8px;margin:10px 0}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(196,214,255,.16);border-radius:99px;padding:5px 9px;color:var(--muted);background:rgba(255,255,255,.05);font-size:12px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:#fff;box-shadow:0 0 10px currentColor}
+  .dataTitle{font-size:22px;margin:2px 0 4px}
+  .dataType{color:var(--accent2);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  .dataDesc{color:var(--muted);font-size:12px;margin:8px 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:12px;overflow:hidden;border-radius:12px}
+  td{border-bottom:1px solid rgba(196,214,255,.1);padding:7px 4px;color:#dbe5ff}
+  td:first-child{color:var(--muted);width:48%}
+  .miniList{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .miniList button{font-size:12px;padding:6px 8px;border-radius:99px}
+  .footerSmall{color:var(--muted);font-size:11px}
+  .kbd{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);border-radius:6px;padding:1px 5px;color:#e7edff}
+  .search{width:100%;color:var(--text);background:rgba(255,255,255,.08);border:1px solid rgba(196,214,255,.18);border-radius:12px;padding:9px 10px;outline:none}
+  .search::placeholder{color:rgba(210,220,245,.48)}
+  .results{display:grid;gap:6px;margin-top:8px;max-height:210px;overflow:auto}
+  .result{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid rgba(196,214,255,.12);background:rgba(255,255,255,.045);border-radius:12px;padding:8px 9px;color:#e7edff;cursor:pointer}
+  .result small{color:var(--muted)}
+  .result:hover{background:rgba(255,255,255,.1)}
+  .hidden{display:none!important}
+  @media (max-width:980px){
+    html,body{overflow:hidden}
+    .hud{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto;padding:10px;gap:10px}
+    .title{grid-column:1;grid-row:1}
+    .controls{grid-column:1;grid-row:2;max-height:34vh}
+    .details{grid-column:1;grid-row:3;max-height:35vh}
+    .legend{grid-column:1;grid-row:4}
+    h1{font-size:16px}
+    .subtitle{display:none}
+    .checkGrid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Animated scale model of the Atos System"></canvas>
+
+<div class="hud">
+  <div class="card title">
+    <h1>Atos System — Interactive Animated Scale Model <span class="sourceTag">Ringed Worlds Update</span></h1>
+    <div class="subtitle">
+      A browser-based scale-first schematic of the Atos System with animated orbital hierarchy, major and lesser moons, ring systems, the asteroid belt, focus controls, and selectable scaling modes.
+      Drag to pan, scroll to zoom, click a body for data.
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="sectionTitle">Playback</div>
+    <div class="buttonGrid">
+      <button id="playPause">Pause</button>
+      <button id="resetView">Reset view</button>
+      <button id="todayView" class="wide">Return to Atos-centered view</button>
+    </div>
+
+    <div class="row"><label for="speed">Simulation speed</label><div class="value" id="speedLabel"></div></div>
+    <input id="speed" type="range" min="-2" max="4" step="0.01" value="1.15" />
+    <div class="row"><label for="zoom">Zoom</label><div class="value" id="zoomLabel"></div></div>
+    <input id="zoom" type="range" min="0.18" max="8" step="0.01" value="0.82" />
+
+    <div class="sectionTitle">Scale Model</div>
+    <div class="row"><label for="distanceMode">Orbital distance scale</label><div class="value" id="distanceLabel"></div></div>
+    <select id="distanceMode">
+      <option value="linear" selected>Linear AU scale</option>
+      <option value="sqrt">Readable compressed scale</option>
+      <option value="log">Extreme compact log scale</option>
+    </select>
+
+    <div class="row"><label for="sizeMode">Body radius scale</label><div class="value" id="sizeLabel"></div></div>
+    <select id="sizeMode">
+      <option value="true" selected>Radius-proportional, tiny display minimum</option>
+      <option value="sqrt">Compressed visual radius</option>
+      <option value="category">Symbolic educational sizes</option>
+    </select>
+
+    <div class="checkGrid">
+      <label class="check"><input id="showLabels" type="checkbox" checked /> Labels</label>
+      <label class="check"><input id="showOrbits" type="checkbox" checked /> Orbits</label>
+      <label class="check"><input id="showTrails" type="checkbox" checked /> Trails</label>
+      <label class="check"><input id="showMoons" type="checkbox" checked /> Moons</label>
+      <label class="check"><input id="showRings" type="checkbox" checked /> Rings</label>
+      <label class="check"><input id="showAsteroids" type="checkbox" checked /> Asteroid belt</label>
+      <label class="check"><input id="showInclination" type="checkbox" checked /> Inclination cues</label>
+    </div>
+
+    <div class="sectionTitle">Find / Focus</div>
+    <input id="search" class="search" placeholder="Search bodies: Micras, Thalassa, Ampelos..." />
+    <div id="results" class="results"></div>
+
+    <div class="note">
+      Default view now uses linear AU spacing and radius-proportional body sizes with only a small clickable minimum. Switch to compressed scales only when you need a tighter classroom/overview layout.
+    </div>
+  </div>
+
+  <div class="card details">
+    <div class="dataType" id="dataType">Selected body</div>
+    <div class="dataTitle" id="dataTitle">Atos</div>
+    <div class="dataDesc" id="dataDesc">The central star of the Atos System. Click or search for any planet, moon, or belt object to inspect its values.</div>
+
+    <table id="dataTable"></table>
+
+    <div class="sectionTitle">Orbital hierarchy</div>
+    <div id="hierarchy" class="miniList"></div>
+
+    <div class="sectionTitle">Model notes</div>
+    <div class="footerSmall">
+      Body data comes from the supplied Atos System article. Default orbit spacing is linear by semi-major axis in AU; body radii are radius-proportional with a tiny display minimum. Moons use a nested local scale so their orbits remain usable. The Micras–Tarsica and Indigo systems are intentionally rendered more tightly so Tarsica and Momiji appear close to their parent worlds while still remaining visually selectable. Ivory is modeled as a satellite of Momiji.
+    </div>
+    <div style="height:10px"></div>
+    <div class="footerSmall">
+      Controls: <span class="kbd">click</span> select, <span class="kbd">drag</span> pan, <span class="kbd">wheel</span> zoom, <span class="kbd">space</span> play/pause.
+    </div>
+  </div>
+
+  <div class="card legend">
+    <span class="pill"><span class="dot" style="color:#ffe6a8;background:#fff0b0"></span> Atos / star</span>
+    <span class="pill"><span class="dot" style="color:#a8cfff;background:#8fb6ff"></span> primary planets</span>
+    <span class="pill"><span class="dot" style="color:#ced2dc;background:#ced2dc"></span> moons</span>
+    <span class="pill"><span class="dot" style="color:#f0d17a;background:#f0d17a"></span> gas / ice giants</span>
+    <span class="pill"><span class="dot" style="color:#e7d08c;background:#e7d08c"></span> ring systems</span>
+    <span class="pill"><span class="dot" style="color:#ffaaa8;background:#ffaaa8"></span> distant outer worlds</span>
+    <span class="pill"><span class="dot" style="color:#aaa;background:#aaa"></span> asteroids / belt</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const AU_KM = 149_597_870.7;
+
+  const primaryData = [
+    {name:"Eos", type:"Primary planet", class:"rocky", parent:"Atos", mass:"3.32E+07", radius:2512, day:84.3, period:110, sma:.414, peri:.418, apo:.418, albedo:.88, temp:1050, gravity:3.19, tilt:14.6, inc:7.6, speed:41.2, color:"#f8d89b", desc:"Innermost recognized planet, closest to Atos."},
+    {name:"Micras", type:"Primary planet", class:"habitable", parent:"Atos", mass:"7.74E+24", radius:6875, day:24, period:183, sma:.58, peri:.583, apo:.584, albedo:.32, temp:288, gravity:10.9, tilt:22.5, inc:0, speed:34.8, color:"#64a7ff", desc:"Principal inhabited world of the Atos System."},
+    {name:"Pyros", type:"Primary planet", class:"rocky", parent:"Atos", mass:"5.88E+24", radius:6576, day:14.1, period:336, sma:.874, peri:.876, apo:.878, albedo:.25, temp:241, gravity:9.07, tilt:21.1, inc:1.5, speed:28.4, color:"#d9714d", ring:{name:"Faint silicate dust rings", inner:1.55, outer:2.22, bands:5, color:"#cfc3a4", secondary:"#6d6a64", opacity:.28, angle:-14, desc:"Extremely diffuse equatorial rings of silicate dust, basaltic grains, and pale mineral-rich particulate matter."}, desc:"Outer inner-world planet beyond Micras; later survey observations confirmed a faint, narrow equatorial ring system."},
+    {name:"Indigo", type:"Primary planet", class:"ice", parent:"Atos", mass:"4.52E+24", radius:5858, day:79.1, period:488, sma:1, peri:.93, apo:1.3, albedo:.37, temp:202, gravity:8.79, tilt:9.3, inc:1.3, speed:21.7, color:"#6276ff", desc:"Primary world with a layered satellite hierarchy."},
+    {name:"Chrysos", type:"Giant planet", class:"giant", parent:"Atos", mass:"1.47E+27", radius:83704, day:10.6, period:1507, sma:2.29, peri:2.09, apo:2.49, albedo:.06, temp:131, gravity:14, tilt:4.69, inc:.01, speed:27.9, color:"#e9c66e", desc:"Innermost giant planet beyond the asteroid belt."},
+    {name:"Thalassa", type:"Giant planet", class:"giant", parent:"Atos", mass:"8.90E+26", radius:87770, day:7.83, period:2541, sma:3.29, peri:3.07, apo:3.51, albedo:0, temp:110, gravity:7.71, tilt:37.6, inc:.38, speed:15, color:"#54c6dd", ring:{name:"Grand golden rings", inner:1.38, outer:2.95, bands:13, color:"#f1c96d", secondary:"#fff0b6", opacity:.66, angle:-18, desc:"Vibrant golden rings of ice particles mixed with silicate dust and organic compounds, shaped by moon resonances."}, desc:"Largest of the system’s gas giants; marked by grand golden rings and a large satellite system including life-bearing Ampelos."},
+    {name:"Nephele", type:"Giant planet", class:"giant", parent:"Atos", mass:"7.04E+26", radius:53741, day:16.8, period:4108, sma:4.65, peri:4.63, apo:4.67, albedo:.6, temp:74.9, gravity:16.3, tilt:99.7, inc:.627, speed:12.3, color:"#d4d8ef", ring:{name:"Thin reflective silver rings", inner:1.48, outer:3.35, bands:15, color:"#dfe7f2", secondary:"#9eb2c9", opacity:.58, angle:17, desc:"Vast, thin, reflective silver rings made of ice, dust, and organic particles with cloud-like density structures."}, desc:"Third of the system’s gas giants and the second of the ringed giants, with veiled blue-grey atmospheric bands."},
+    {name:"Glinos", type:"Giant planet", class:"giant", parent:"Atos", mass:"2.04E+26", radius:46750, day:17.9, period:6785, sma:6.37, peri:6.12, apo:6.62, albedo:.72, temp:58.1, gravity:6.24, tilt:19.5, inc:5.4, speed:10.6, color:"#b6d2ff", desc:"Cold outer giant associated with winter and cyclical severity."},
+    {name:"Noctis", type:"Outer planet", class:"outer", parent:"Atos", mass:"1.40E+23", radius:1904, day:9.34, period:8001, sma:7.38, peri:7.38, apo:7.38, albedo:.16, temp:142, gravity:2.58, tilt:23.2, inc:12, speed:10, color:"#8d77ac", desc:"Distant independent outer world."},
+    {name:"Opsithe", type:"Outer planet", class:"outer", parent:"Atos", mass:"5.57E+22", radius:1474, day:31.2, period:20523, sma:13.5, peri:13.3, apo:13.7, albedo:.57, temp:41.3, gravity:1.71, tilt:7.88, inc:1.6, speed:7.23, color:"#97c48a", desc:"Outer edge world of the accepted Bassaridian system model."}
+  ];
+
+  const moonData = [
+    {name:"Tarsica", type:"Moon", class:"moon", parent:"Micras", mass:"9.45E+22", radius:1737, day:327, period:24.8, sma:.0019, peri:.002, apo:.002, albedo:.16, temp:255, gravity:2.09, tilt:8.1, inc:3.1, speed:9.27, color:"#bfc4d1", desc:"Micras's moon, recognized as having a limited biosphere."},
+    {name:"Plateau", type:"Moon", class:"moon", parent:"Indigo", mass:"9.45E+22", radius:143, day:6.54, period:.23, sma:.00007, peri:.00007, apo:.00007, albedo:.3, temp:174, gravity:.2, tilt:3.4, inc:4.99, speed:31.9, color:"#b4b6bd", desc:"Small moon orbiting Indigo."},
+    {name:"Momiji", type:"Moon", class:"moon", parent:"Indigo", mass:"9.07E+23", radius:3478, day:3.16, period:7.84, sma:.0009, peri:.0009, apo:.001, albedo:.13, temp:321, gravity:5, tilt:4.24, inc:2.55, speed:26.3, color:"#f09878", desc:"Major moon of Indigo; itself orbited by Ivory."},
+    {name:"Ivory", type:"Submoon", class:"moon", parent:"Momiji", mass:"7.99E+18", radius:77.1, day:9.29, period:.71, sma:.00009, peri:.00009, apo:.0001, albedo:.09, temp:182, gravity:.08, tilt:3.05, inc:2.04, speed:23, color:"#eee6cf", desc:"Subordinate satellite of Momiji."},
+    {name:"Fenrir", type:"Moon", class:"moon", parent:"Chrysos", mass:"1.56E+23", radius:1850, day:36.9, period:2.14, sma:.003, peri:.003, apo:.003, albedo:.01, temp:151, gravity:3.05, tilt:1.5, inc:.2, speed:21.2, color:"#746f6a", desc:"Moon of Chrysos."},
+    {name:"Lukedu", type:"Moon", class:"moon", parent:"Chrysos", mass:"1.07E+23", radius:1567, day:27.9, period:4.45, sma:.005, peri:.005, apo:.005, albedo:.44, temp:166, gravity:2.91, tilt:.9, inc:0, speed:29, color:"#dad7cd", desc:"Moon of Chrysos."},
+    {name:"Agnis", type:"Moon", class:"moon", parent:"Chrysos", mass:"7.97E+22", radius:1415, day:14.2, period:10.5, sma:.009, peri:.009, apo:.009, albedo:.35, temp:136, gravity:2.74, tilt:3.7, inc:0, speed:25.9, color:"#c49b82", desc:"Moon of Chrysos."},
+    {name:"Styx", type:"Moon", class:"moon", parent:"Thalassa", mass:"2.68E+23", radius:1925, day:48, period:2, sma:.002, peri:.002, apo:.002, albedo:0, temp:147, gravity:4.84, tilt:2.4, inc:0, speed:6.34, color:"#4a4b56", desc:"Moon of Thalassa."},
+    {name:"Faun", type:"Moon", class:"moon", parent:"Thalassa", mass:"5.47E+22", radius:1323, day:71.6, period:3.4, sma:.00338, peri:.00336, apo:.00341, albedo:.22, temp:137, gravity:2.08, tilt:33.5, inc:.000812, speed:10.8, color:"#9a8666", desc:"Moon of Thalassa."},
+    {name:"Silenus", type:"Moon", class:"moon", parent:"Thalassa", mass:"1.62E+23", radius:1836, day:184, period:6.91, sma:.00543, peri:.00542, apo:.00545, albedo:.03, temp:74.6, gravity:3.2, tilt:27.4, inc:.0049, speed:8.55, color:"#767b82", desc:"Moon of Thalassa."},
+    {name:"Ampelos", type:"Moon", class:"bio", parent:"Thalassa", mass:"1.20E+23", radius:2500, day:296.5, period:12.35, sma:.008, peri:.0078, apo:.0082, albedo:.27, temp:180, gravity:1.28, tilt:1, inc:5, speed:7.05, color:"#6ab58f", desc:"Life-bearing moon of Thalassa with marine and terrestrial life, microorganisms, and a southern subglacial aquatic system."},
+
+    {name:"Bassaria", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"4.8 × 10^20", radius:250, day:20, period:15, sma:.002, peri:.0015, apo:.0025, albedo:.3, temp:150, gravity:.4, tilt:5, inc:2, speed:1.5, color:"#d6d1bd", desc:"Lesser moon of Thalassa."},
+    {name:"Thyrsia", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"3.7 × 10^20", radius:225, day:18, period:20, sma:.0025, peri:.002, apo:.003, albedo:.28, temp:145, gravity:.35, tilt:7, inc:3, speed:1.3, color:"#c9b38d", desc:"Lesser moon of Thalassa."},
+    {name:"Nyssa", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"2.8 × 10^20", radius:200, day:22, period:25, sma:.003, peri:.0025, apo:.0035, albedo:.32, temp:140, gravity:.3, tilt:4, inc:4, speed:1.1, color:"#b8c8b2", desc:"Lesser moon of Thalassa."},
+    {name:"Penthia", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"1.3 × 10^20", radius:150, day:26, period:35, sma:.004, peri:.0035, apo:.0045, albedo:.29, temp:130, gravity:.2, tilt:8, inc:6, speed:.9, color:"#b9b3a7", desc:"Lesser moon of Thalassa."},
+    {name:"Silenia", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"0.8 × 10^20", radius:125, day:28, period:40, sma:.0045, peri:.004, apo:.005, albedo:.25, temp:125, gravity:.15, tilt:10, inc:7, speed:.8, color:"#aaa5a1", desc:"Lesser moon of Thalassa."},
+    {name:"Icaria", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"0.4 × 10^20", radius:100, day:30, period:45, sma:.005, peri:.0045, apo:.0055, albedo:.3, temp:120, gravity:.1, tilt:12, inc:8, speed:.7, color:"#c3c5cc", desc:"Lesser moon of Thalassa."},
+    {name:"Corythia", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"0.2 × 10^20", radius:75, day:32, period:50, sma:.0055, peri:.005, apo:.006, albedo:.28, temp:115, gravity:.07, tilt:14, inc:9, speed:.6, color:"#bab2c3", desc:"Lesser moon of Thalassa."},
+    {name:"Erigone", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"0.1 × 10^20", radius:50, day:34, period:55, sma:.006, peri:.0055, apo:.0065, albedo:.26, temp:110, gravity:.05, tilt:16, inc:10, speed:.5, color:"#a9a9b4", desc:"Lesser moon of Thalassa."},
+    {name:"Ariadna", type:"Minor moon", class:"moon", parent:"Thalassa", mass:"0.05 × 10^20", radius:37.5, day:36, period:60, sma:.0065, peri:.006, apo:.007, albedo:.24, temp:105, gravity:.03, tilt:18, inc:11, speed:.4, color:"#d2c3b7", desc:"Lesser moon of Thalassa."},
+    {name:"Cato", type:"Moon", class:"moon", parent:"Nephele", mass:"4.11E+23", radius:2450, day:531, period:.5, sma:.00087, peri:.00083, apo:.0009, albedo:.45, temp:26.4, gravity:4.57, tilt:23.1, inc:.00151, speed:23.4, color:"#cfd4dc", desc:"Moon of Nephele."},
+    {name:"Sisera", type:"Moon", class:"moon", parent:"Nephele", mass:"7.31E+22", radius:1497, day:61.8, period:1.38, sma:.0018, peri:.00178, apo:.00182, albedo:.42, temp:12.9, gravity:2.18, tilt:18.7, inc:.101, speed:20.7, color:"#aeb5c9", desc:"Moon of Nephele."},
+    {name:"Erasmus", type:"Moon", class:"moon", parent:"Nephele", mass:"1.17E+23", radius:1878, day:79.1, period:2.3, sma:.00241, peri:.0024, apo:.00241, albedo:.13, temp:12.7, gravity:2.21, tilt:32.7, inc:.000249, speed:16.3, color:"#a6988e", desc:"Moon of Nephele."},
+    {name:"Nikolaj", type:"Moon", class:"moon", parent:"Glinos", mass:"1.65E+23", radius:2113, day:1.06, period:.307, sma:.0004, peri:.00039, apo:.00043, albedo:0, temp:224, gravity:2.47, tilt:28.4, inc:.00364, speed:14.2, color:"#8f8a95", desc:"Moon of Glinos."}
+  ];
+
+  const asteroidData = [
+    ["Euphrosyne",7.77e19,165,129,759,1.51,.32,152,.133,7.6,9.25,22.2],
+    ["Mugwort",1.36e4,93,435,762,1.52,.53,162,.107,9.3,9.24,21.2],
+    ["Malem",2.16e20,232,131,772,1.525,.17,163,.268,6.07,6,21.5],
+    ["Krater",1.35e19,92,64,792,1.555,.41,162,.106,7.07,6.94,21.3],
+    ["Tar",4.18e20,289,27,807,1.57,.05,161,.334,6.19,6.74,21.2],
+    ["Agave",1.67e21,459,41,802,1.565,.11,161,.62,7.56,13.3,21.2],
+    ["Liknon",1.01e20,180,328,819,1.59,.64,160,.208,7.5,7.39,21.2],
+    ["Thalia",8.96e20,373,656,807,1.575,.11,160,.43,0,6.74,21.2],
+    ["Kantharos",1.06e20,183,98,833,1.61,.11,158,.55,11.1,10.9,20.8],
+    ["Gaärsen",1.2e21,411,22,859,1.64,.75,157,.475,17.6,7.32,20.8],
+    ["Salpinx",1.43e20,202,321,924,1.725,.21,151,.233,34,7.54,19.5],
+    ["Scourge",5.16e20,210,66,916,1.71,.12,152,.358,67,9.85,19.8],
+    ["Thyrsus",5.5e19,147,128,944,1.75,.38,157,.17,12.2,8.5,21.2],
+    ["Melusine",5.41e20,315,82,892,1.68,.42,156,.364,8.6,7.2,20.5],
+    ["Retis",2.77e10,117,53,940,1.745,.11,151,.135,16.7,7.52,19.6],
+    ["Oslic",2.99e19,120,218,926,1.725,.11,154,.139,4.3,8.8,20.3],
+    ["Aglaea",1.63e19,115,44,948,1.755,.28,152,.133,77.9,7.42,19.9],
+    ["Redquill",9.24e26,39,34.8,948,1.87,.51,2.7,.0407,14.5,.34,19.5]
+  ].map(row => ({
+    name:row[0], type:"Asteroid", class:"asteroid", parent:"Atos",
+    mass:String(row[1]), radius:row[2], day:row[3], period:row[4], sma:row[5],
+    peri:null, apo:null, albedo:row[6], temp:row[7], gravity:row[8], tilt:row[9],
+    inc:row[10], speed:row[11], color:"#a9a9aa", desc:"Large named asteroid in the Atos System asteroid belt."
+  }));
+
+  const bodies = [
+    {name:"Atos", type:"Star", class:"star", parent:null, radius:696000, period:0, sma:0, color:"#ffe6a8", desc:"Central star of the Atos System."},
+    ...primaryData,
+    ...moonData,
+    {name:"Asteroid Belt", type:"Asteroid belt", class:"belt", parent:"Atos", radius:null, period:807, sma:1.595, inner:1.33, outer:1.86, color:"#888", desc:"Principal transitional region between the inner planets and the gas giants."},
+    ...asteroidData
+  ];
+
+  const byName = new Map(bodies.map(b => [b.name, b]));
+  const children = new Map();
+  bodies.forEach(b => {
+    if(!children.has(b.parent)) children.set(b.parent, []);
+    children.get(b.parent).push(b);
+  });
+
+  const canvas = document.getElementById("scene");
+  const ctx = canvas.getContext("2d");
+  const state = {
+    w:0,h:0,dpr:1,
+    running:true,
+    time:0,
+    last:performance.now(),
+    speed:1.15,
+    zoom:.82,
+    targetZoom:.82,
+    offset:{x:0,y:0},
+    targetOffset:{x:0,y:0},
+    dragging:false,
+    dragStart:null,
+    selected:byName.get("Atos"),
+    focus:byName.get("Atos"),
+    pointer:{x:0,y:0},
+    hover:null,
+    positions:new Map(),
+    trails:new Map(),
+    scaleMode:"linear",
+    sizeMode:"true"
+  };
+
+  const els = {
+    playPause:document.getElementById("playPause"),
+    resetView:document.getElementById("resetView"),
+    todayView:document.getElementById("todayView"),
+    speed:document.getElementById("speed"),
+    zoom:document.getElementById("zoom"),
+    speedLabel:document.getElementById("speedLabel"),
+    zoomLabel:document.getElementById("zoomLabel"),
+    distanceMode:document.getElementById("distanceMode"),
+    distanceLabel:document.getElementById("distanceLabel"),
+    sizeMode:document.getElementById("sizeMode"),
+    sizeLabel:document.getElementById("sizeLabel"),
+    showLabels:document.getElementById("showLabels"),
+    showOrbits:document.getElementById("showOrbits"),
+    showTrails:document.getElementById("showTrails"),
+    showMoons:document.getElementById("showMoons"),
+    showRings:document.getElementById("showRings"),
+    showAsteroids:document.getElementById("showAsteroids"),
+    showInclination:document.getElementById("showInclination"),
+    search:document.getElementById("search"),
+    results:document.getElementById("results"),
+    dataType:document.getElementById("dataType"),
+    dataTitle:document.getElementById("dataTitle"),
+    dataDesc:document.getElementById("dataDesc"),
+    dataTable:document.getElementById("dataTable"),
+    hierarchy:document.getElementById("hierarchy")
+  };
+
+  function resize(){
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.w = Math.floor(innerWidth * state.dpr);
+    state.h = Math.floor(innerHeight * state.dpr);
+    canvas.width = state.w;
+    canvas.height = state.h;
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  function clamp(v,min,max){ return Math.max(min, Math.min(max,v)); }
+  function lerp(a,b,t){ return a + (b-a)*t; }
+  function fmt(v, unit=""){
+    if(v === null || v === undefined || Number.isNaN(v)) return "—";
+    if(typeof v === "string") return v + unit;
+    if(Math.abs(v) >= 10000 || Math.abs(v) < .001 && v !== 0) return v.toExponential(3) + unit;
+    return Number(v.toFixed(4)).toLocaleString() + unit;
+  }
+
+  function distanceScaleAU(au){
+    const mode = els.distanceMode.value;
+    const base = Math.min(state.w,state.h) / state.dpr;
+
+    // Linear mode is the scale-first default: every AU receives the same number
+    // of screen pixels. The constant is chosen to keep Opsithe visible on most
+    // desktop screens while preserving actual relative orbital spacing.
+    if(mode === "linear"){
+      return au * base * 0.046;
+    }
+
+    // Overview modes are retained for teaching, presentations, and small screens.
+    if(mode === "log"){
+      return Math.log10(1 + au * 5.2) * base * 0.24;
+    }
+    return Math.sqrt(au) * base * 0.18;
+  }
+
+  function moonDistanceScaleAU(au, parent, body){
+    const mode = els.distanceMode.value;
+
+    // Some subsystems need tighter rendering so the visual hierarchy matches the
+    // source material more faithfully. Indigo and Momiji should read as almost
+    // adjacent, with Plateau even tighter still.
+    const displayOverrides = {
+      // Very tight display overrides for close-in systems.
+      Tarsica: 6.1,
+      Plateau: 5.2,
+      Momiji: 8.4,
+      Ivory: 5.0
+    };
+    if(body && displayOverrides[body.name] !== undefined){
+      return displayOverrides[body.name];
+    }
+
+    // Moon orbits are shown as nested local scale models. Rendering them at the
+    // same AU-pixel scale as primary orbits would place many inside the planet
+    // marker itself, so this is the smallest readable local scale.
+    if(mode === "linear"){
+      const px = Math.sqrt(Math.max(au, .00003) / .008) * 38 + 9;
+      return parent && parent.class === "giant" ? px * 1.04 : px;
+    }
+
+    const px = Math.sqrt(Math.max(au, .00003) / .008) * 56 + 15;
+    if(parent && parent.class === "giant") return px * 1.1;
+    return px;
+  }
+
+  function bodyRadiusPx(b){
+    // Atos is intentionally symbolic. A true stellar radius would overwhelm the
+    // planetary system at this scale, so the star is rendered as an anchor rather
+    // than as a radius-accurate disk.
+    if(b.name === "Atos") return 14;
+    if(b.class === "belt") return 0;
+    const mode = els.sizeMode.value;
+    const r = b.radius || 100;
+
+    if(mode === "category"){
+      if(b.class === "giant") return 12;
+      if(b.class === "habitable") return 5.5;
+      if(b.class === "rocky" || b.class === "ice") return 5;
+      if(b.class === "outer") return 3.8;
+      if(b.class === "bio") return 3.5;
+      if(b.class === "asteroid") return 1.8;
+      return 3;
+    }
+
+    // Radius-proportional mode: Micras is only about 1.35 px before zoom, and
+    // giant planets scale upward from that. A tiny minimum keeps bodies usable.
+    if(mode === "true"){
+      const p = (r / 6875) * 1.35;
+      if(b.class === "asteroid") return clamp(p, .55, 1.8);
+      if(b.class === "moon" || b.class === "bio") return clamp(p, .8, 5.5);
+      if(b.class === "outer") return clamp(p, .9, 3);
+      if(b.class === "giant") return clamp(p, 4.5, 17.5);
+      return clamp(p, 1.05, 4.2);
+    }
+
+    const p = Math.pow(r / 6875, .32) * 6;
+    return clamp(p, b.class === "asteroid" ? 1.2 : 2.2, b.class === "giant" ? 16 : 8);
+  }
+
+  const startingPhaseDeg = {
+    // Staggered primary phases keep adjacent orbits legible on first load.
+    Eos: 18,
+    Micras: 104,
+    Pyros: 218,
+    Indigo: 34,
+    Chrysos: 292,
+    Thalassa: 148,
+    Nephele: 244,
+    Glinos: 78,
+    Noctis: 326,
+    Opsithe: 182,
+
+    // Local subsystem phases are also staggered for readability.
+    Tarsica: 292,
+    Plateau: 42,
+    Momiji: 172,
+    Ivory: 302,
+    Fenrir: 22,
+    Lukedu: 144,
+    Agnis: 262,
+    Styx: 330,
+    Faun: 52,
+    Silenus: 128,
+    Ampelos: 216,
+    Bassaria: 15,
+    Thyrsia: 55,
+    Nyssa: 95,
+    Penthia: 135,
+    Silenia: 175,
+    Icaria: 215,
+    Corythia: 255,
+    Erigone: 295,
+    Ariadna: 335,
+    Cato: 76,
+    Sisera: 196,
+    Erasmus: 308,
+    Nikolaj: 132
+  };
+
+  function orbitAngle(b, t){
+    if(!b.period) return 0;
+    const fixed = startingPhaseDeg[b.name];
+    const seed = (fixed !== undefined ? fixed / 360 : hash(b.name) / 9999) * Math.PI * 2;
+    const daysPerSecond = Math.pow(10, state.speed);
+    return seed + (t * daysPerSecond / b.period) * Math.PI * 2;
+  }
+
+  function hash(s){
+    let h=0;
+    for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%9999;
+    return h;
+  }
+
+  function project(pos){
+    return {
+      x:(state.w/state.dpr/2 + (pos.x + state.offset.x) * state.zoom) * state.dpr,
+      y:(state.h/state.dpr/2 + (pos.y + state.offset.y) * state.zoom) * state.dpr
+    };
+  }
+
+  function unproject(x,y){
+    return {
+      x:(x/state.dpr - state.w/state.dpr/2) / state.zoom - state.offset.x,
+      y:(y/state.dpr - state.h/state.dpr/2) / state.zoom - state.offset.y
+    };
+  }
+
+  function orbitPosAround(parentPos, b, t){
+    let r;
+    const parent = byName.get(b.parent);
+    if(b.parent === "Atos"){
+      r = distanceScaleAU(b.sma || 0);
+    } else {
+      r = moonDistanceScaleAU(b.sma || .0005, parent, b);
+    }
+    const a = orbitAngle(b,t);
+    const inc = (b.inc || 0) * Math.PI/180;
+    const flatten = els.showInclination.checked ? Math.cos(inc) * .42 + .58 : 1;
+    return { x: parentPos.x + Math.cos(a) * r, y: parentPos.y + Math.sin(a) * r * flatten, orbitR:r, angle:a, flatten };
+  }
+
+  function computePositions(){
+    state.positions.clear();
+    state.positions.set("Atos", {x:0,y:0,orbitR:0,flatten:1});
+    const order = ["Eos","Micras","Tarsica","Pyros","Indigo","Plateau","Momiji","Ivory","Asteroid Belt",
+      ...asteroidData.map(a=>a.name),
+      "Chrysos","Fenrir","Lukedu","Agnis","Thalassa","Styx","Faun","Silenus","Ampelos","Bassaria","Thyrsia","Nyssa","Penthia","Silenia","Icaria","Corythia","Erigone","Ariadna",
+      "Nephele","Cato","Sisera","Erasmus","Glinos","Nikolaj","Noctis","Opsithe"];
+    for(const name of order){
+      const b = byName.get(name);
+      if(!b || b.name === "Asteroid Belt") continue;
+      if(b.class === "asteroid" && !els.showAsteroids.checked) continue;
+      if((b.class === "moon" || b.class === "bio") && !els.showMoons.checked) continue;
+      const ppos = state.positions.get(b.parent);
+      if(ppos) state.positions.set(name, orbitPosAround(ppos,b,state.time));
+    }
+  }
+
+  function drawStars(){
+    const w = state.w, h = state.h;
+    ctx.save();
+    for(let i=0;i<220;i++){
+      const x = (hash("sx"+i)*97 % 10000)/10000 * w;
+      const y = (hash("sy"+i)*131 % 10000)/10000 * h;
+      const a = .18 + ((hash("sa"+i)%100)/100)*.55;
+      const r = (hash("sr"+i)%100)/100*1.4 + .25;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#eef3ff";
+      ctx.beginPath(); ctx.arc(x,y,r*state.dpr,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawOrbit(parentName, b){
+    if(!els.showOrbits.checked) return;
+    if(b.class === "asteroid" && !els.showAsteroids.checked) return;
+    if((b.class === "moon" || b.class === "bio") && !els.showMoons.checked) return;
+    const ppos = state.positions.get(parentName);
+    if(!ppos) return;
+    let r = b.parent === "Atos" ? distanceScaleAU(b.sma || 0) : moonDistanceScaleAU(b.sma || .0005, byName.get(b.parent), b);
+    const inc = (b.inc || 0) * Math.PI/180;
+    const flatten = els.showInclination.checked ? Math.cos(inc) * .42 + .58 : 1;
+    const pp = project(ppos);
+    ctx.save();
+    ctx.translate(pp.x, pp.y);
+    ctx.scale(state.zoom*state.dpr, state.zoom*state.dpr*flatten);
+    ctx.strokeStyle = b.class === "asteroid" ? "rgba(190,190,190,.12)" : b.parent === "Atos" ? "rgba(154,183,255,.18)" : "rgba(220,230,255,.20)";
+    ctx.lineWidth = (b.parent === "Atos" ? 1 : .8) / Math.max(.75,state.zoom);
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBelt(){
+    if(!els.showAsteroids.checked) return;
+    const belt = byName.get("Asteroid Belt");
+    const inner = distanceScaleAU(belt.inner);
+    const outer = distanceScaleAU(belt.outer);
+    const center = project({x:0,y:0});
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    ctx.scale(state.zoom*state.dpr,state.zoom*state.dpr);
+    ctx.strokeStyle = "rgba(190,190,190,.10)";
+    ctx.fillStyle = "rgba(170,170,170,.05)";
+    ctx.lineWidth = 1/Math.max(.8,state.zoom);
+    ctx.beginPath();
+    ctx.arc(0,0,outer,0,Math.PI*2);
+    ctx.arc(0,0,inner,0,Math.PI*2,true);
+    ctx.fill("evenodd");
+    ctx.stroke();
+    for(let i=0;i<350;i++){
+      const h = hash("belt"+i);
+      const r = inner + (outer-inner) * ((h%1000)/1000);
+      const a = ((hash("angle"+i)%10000)/10000)*Math.PI*2 + state.time*.001*(.8+(h%17)/20);
+      const yflat = .96 + ((h%9)-4)*.006;
+      const x = Math.cos(a)*r, y = Math.sin(a)*r*yflat;
+      const sz = .28 + (h%100)/190;
+      ctx.globalAlpha = .12 + (h%100)/380;
+      ctx.fillStyle = "#d0d0d0";
+      ctx.beginPath(); ctx.arc(x,y,sz/Math.max(.7,state.zoom),0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+
+  function rgbaFromHex(hex, alpha){
+    const c = parseColor(hex);
+    return `rgba(${c.r},${c.g},${c.b},${alpha})`;
+  }
+
+  function drawRingsForBody(b, layer="back"){
+    if(!els.showRings.checked || !b.ring) return;
+    const pos = state.positions.get(b.name);
+    if(!pos) return;
+    const p = project(pos);
+    const planetR = bodyRadiusPx(b) * state.dpr * Math.sqrt(state.zoom);
+    const ringBase = Math.max(planetR, b.class === "giant" ? 7.5 * state.dpr : 4.2 * state.dpr);
+    const inner = ringBase * b.ring.inner;
+    const outer = ringBase * b.ring.outer;
+    const bands = b.ring.bands || 7;
+    const flatten = b.name === "Nephele" ? .23 : b.name === "Pyros" ? .32 : .29;
+    const angle = (b.ring.angle || 0) * Math.PI/180;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(angle);
+
+    // Diffuse full ring layer behind the planet.
+    if(layer === "back"){
+      const grad = ctx.createRadialGradient(0,0,inner*.72,0,0,outer*1.05);
+      grad.addColorStop(0, "rgba(255,255,255,0)");
+      grad.addColorStop(.38, rgbaFromHex(b.ring.secondary || b.ring.color, b.ring.opacity*.23));
+      grad.addColorStop(.62, rgbaFromHex(b.ring.color, b.ring.opacity*.48));
+      grad.addColorStop(.86, rgbaFromHex(b.ring.secondary || b.ring.color, b.ring.opacity*.18));
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0,0,outer,outer*flatten,0,0,Math.PI*2);
+      ctx.ellipse(0,0,inner,inner*flatten,0,0,Math.PI*2,true);
+      ctx.fill("evenodd");
+
+      // Main ring banding.
+      for(let i=0;i<bands;i++){
+        const t = bands === 1 ? .5 : i/(bands-1);
+        const r = lerp(inner, outer, t);
+        const alpha = (b.ring.opacity || .5) * (.18 + .5*Math.sin(t*Math.PI));
+        ctx.strokeStyle = i % 2 ? rgbaFromHex(b.ring.secondary || b.ring.color, alpha*.75) : rgbaFromHex(b.ring.color, alpha);
+        ctx.lineWidth = Math.max(.6, planetR*.035) * state.dpr / Math.max(1,state.dpr);
+        ctx.beginPath();
+        ctx.ellipse(0,0,r,r*flatten,0,0,Math.PI*2);
+        ctx.stroke();
+      }
+
+      // Nephele's cloud-like ring density waves.
+      if(b.name === "Nephele"){
+        ctx.globalAlpha = .26;
+        ctx.strokeStyle = rgbaFromHex(b.ring.color,.48);
+        for(let i=0;i<8;i++){
+          const t = i/8;
+          const r = lerp(inner*1.05, outer*.95, t);
+          ctx.beginPath();
+          for(let a=0;a<=Math.PI*2+.05;a+=.08){
+            const wobble = Math.sin(a*3 + i*1.7 + state.time*.6) * planetR*.06;
+            const x = Math.cos(a)*(r+wobble);
+            const y = Math.sin(a)*(r+wobble)*flatten;
+            if(a===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Front arc drawn after the planet to create an occluding ring effect.
+    if(layer === "front"){
+      for(let i=0;i<bands;i++){
+        const t = bands === 1 ? .5 : i/(bands-1);
+        const r = lerp(inner, outer, t);
+        const alpha = (b.ring.opacity || .5) * (.38 + .42*Math.sin(t*Math.PI));
+        ctx.strokeStyle = i % 2 ? rgbaFromHex(b.ring.secondary || b.ring.color, alpha*.9) : rgbaFromHex(b.ring.color, alpha);
+        ctx.lineWidth = Math.max(.7, planetR*.042) * state.dpr / Math.max(1,state.dpr);
+        ctx.beginPath();
+        ctx.ellipse(0,0,r,r*flatten,0,0,Math.PI);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawBody(b){
+    const pos = state.positions.get(b.name);
+    if(!pos) return;
+    const p = project(pos);
+    const r = bodyRadiusPx(b) * state.dpr * Math.sqrt(state.zoom);
+    ctx.save();
+
+    if(b.name === "Atos"){
+      const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*4.2);
+      g.addColorStop(0,"rgba(255,247,198,1)");
+      g.addColorStop(.22,"rgba(255,213,105,.95)");
+      g.addColorStop(.55,"rgba(255,167,61,.23)");
+      g.addColorStop(1,"rgba(255,167,61,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x,p.y,r*4.2,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff2a8";
+      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fill();
+      return;
+    }
+
+    const g = ctx.createRadialGradient(p.x-r*.4,p.y-r*.45,r*.1,p.x,p.y,r*1.15);
+    g.addColorStop(0, lighten(b.color,.34));
+    g.addColorStop(.55, b.color);
+    g.addColorStop(1, darken(b.color,.52));
+    ctx.fillStyle = g;
+
+    if(b.class === "asteroid"){
+      const points = 9;
+      ctx.beginPath();
+      for(let i=0;i<points;i++){
+        const aa = i/points*Math.PI*2 + hash(b.name)*.001;
+        const rr = r*(.75 + ((hash(b.name+i)%100)/100)*.4);
+        const x = p.x + Math.cos(aa)*rr, y = p.y + Math.sin(aa)*rr;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2); ctx.fill();
+    }
+
+    if(b.class === "giant"){
+      ctx.globalAlpha = .35;
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.lineWidth = Math.max(1,state.dpr);
+      for(let j=-2;j<=2;j++){
+        ctx.beginPath();
+        ctx.ellipse(p.x,p.y+j*r*.22,r*.9,r*.11,0,0,Math.PI*2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if(b.name === state.selected.name){
+      ctx.strokeStyle = "#f9e3a4";
+      ctx.lineWidth = 2*state.dpr;
+      ctx.beginPath(); ctx.arc(p.x,p.y,r+5*state.dpr,0,Math.PI*2); ctx.stroke();
+    } else if(state.hover && b.name === state.hover.name){
+      ctx.strokeStyle = "#c9d9ff";
+      ctx.lineWidth = 1.5*state.dpr;
+      ctx.beginPath(); ctx.arc(p.x,p.y,r+4*state.dpr,0,Math.PI*2); ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawTrails(){
+    if(!els.showTrails.checked) return;
+    ctx.save();
+    for(const [name,trail] of state.trails.entries()){
+      const b = byName.get(name);
+      if(!b || trail.length < 2) continue;
+      if((b.class === "moon" || b.class === "bio") && !els.showMoons.checked) continue;
+      if(b.class === "asteroid" && !els.showAsteroids.checked) continue;
+      ctx.beginPath();
+      for(let i=0;i<trail.length;i++){
+        const p = project(trail[i]);
+        if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+      }
+      ctx.strokeStyle = b.class === "asteroid" ? "rgba(180,180,180,.10)" : "rgba(169,199,255,.16)";
+      ctx.lineWidth = 1*state.dpr;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function updateTrails(){
+    const tracked = ["Eos","Micras","Pyros","Indigo","Chrysos","Thalassa","Nephele","Glinos","Noctis","Opsithe","Tarsica","Momiji","Ampelos"];
+    for(const name of tracked){
+      const pos = state.positions.get(name);
+      if(!pos) continue;
+      if(!state.trails.has(name)) state.trails.set(name, []);
+      const arr = state.trails.get(name);
+      const last = arr[arr.length-1];
+      if(!last || Math.hypot(last.x-pos.x,last.y-pos.y) > 2){
+        arr.push({x:pos.x,y:pos.y});
+        if(arr.length > 120) arr.shift();
+      }
+    }
+  }
+
+  function drawLabels(){
+    if(!els.showLabels.checked) return;
+    ctx.save();
+    ctx.font = `${12*state.dpr}px system-ui,-apple-system,Segoe UI,Arial`;
+    ctx.textBaseline = "middle";
+    for(const b of bodies){
+      if(b.class === "belt") continue;
+      if(b.class === "asteroid" && state.zoom < 1.7) continue;
+      if(b.class === "asteroid" && !els.showAsteroids.checked) continue;
+      if((b.class === "moon" || b.class === "bio") && !els.showMoons.checked) continue;
+      const pos = state.positions.get(b.name);
+      if(!pos) continue;
+      const p = project(pos);
+      if(p.x < -100 || p.x > state.w+100 || p.y < -100 || p.y > state.h+100) continue;
+      const r = bodyRadiusPx(b)*state.dpr*Math.sqrt(state.zoom);
+      ctx.fillStyle = b.name === state.selected.name ? "#fff2b3" : "rgba(232,238,255,.84)";
+      ctx.shadowColor = "rgba(0,0,0,.9)";
+      ctx.shadowBlur = 8*state.dpr;
+      ctx.fillText(b.name, p.x + r + 6*state.dpr, p.y);
+    }
+    ctx.restore();
+  }
+
+  function lighten(hex, amount){
+    const c = parseColor(hex);
+    return `rgb(${Math.round(c.r+(255-c.r)*amount)},${Math.round(c.g+(255-c.g)*amount)},${Math.round(c.b+(255-c.b)*amount)})`;
+  }
+  function darken(hex, amount){
+    const c = parseColor(hex);
+    return `rgb(${Math.round(c.r*(1-amount))},${Math.round(c.g*(1-amount))},${Math.round(c.b*(1-amount))})`;
+  }
+  function parseColor(hex){
+    const s = hex.replace("#","");
+    return {r:parseInt(s.slice(0,2),16), g:parseInt(s.slice(2,4),16), b:parseInt(s.slice(4,6),16)};
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,state.w,state.h);
+    drawStars();
+
+    state.zoom = lerp(state.zoom, state.targetZoom, .12);
+    state.offset.x = lerp(state.offset.x, state.targetOffset.x, .08);
+    state.offset.y = lerp(state.offset.y, state.targetOffset.y, .08);
+
+    computePositions();
+    if(state.focus && state.focus.name !== "Atos"){
+      const fp = state.positions.get(state.focus.name);
+      if(fp){
+        state.targetOffset.x = -fp.x;
+        state.targetOffset.y = -fp.y;
+      }
+    }
+
+    updateTrails();
+
+    // Primary orbits first.
+    for(const b of primaryData) drawOrbit("Atos", b);
+    drawBelt();
+    if(els.showAsteroids.checked) for(const b of asteroidData) drawOrbit("Atos", b);
+    if(els.showMoons.checked) for(const b of moonData) drawOrbit(b.parent, b);
+
+    drawTrails();
+
+    // Draw Atos, ring back-planes, and bodies.
+    drawBody(byName.get("Atos"));
+    for(const ringName of ["Pyros","Thalassa","Nephele"]) drawRingsForBody(byName.get(ringName), "back");
+    const drawOrder = [...primaryData, ...moonData, ...(els.showAsteroids.checked ? asteroidData : [])]
+      .sort((a,b) => (bodyRadiusPx(b) - bodyRadiusPx(a)));
+    for(const b of drawOrder) drawBody(b);
+    for(const ringName of ["Pyros","Thalassa","Nephele"]) drawRingsForBody(byName.get(ringName), "front");
+
+    drawLabels();
+  }
+
+  function tick(now){
+    const dt = Math.min(.05,(now-state.last)/1000);
+    state.last = now;
+    if(state.running) state.time += dt;
+    draw();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function updateLabels(){
+    const daysPerSecond = Math.pow(10, state.speed);
+    els.speedLabel.textContent = `${fmt(daysPerSecond)} days/sec`;
+    els.zoomLabel.textContent = `${Math.round(state.targetZoom*100)}%`;
+    els.distanceLabel.textContent = els.distanceMode.options[els.distanceMode.selectedIndex].textContent;
+    els.sizeLabel.textContent = els.sizeMode.options[els.sizeMode.selectedIndex].textContent;
+  }
+
+  function selectBody(b, focus=true){
+    state.selected = b;
+    if(focus){
+      state.focus = b;
+      if(b.name === "Atos") {
+        state.targetOffset.x = 0; state.targetOffset.y = 0;
+      }
+      if(b.class === "asteroid") state.targetZoom = Math.max(state.targetZoom, 2.2);
+      if(b.class === "moon" || b.class === "bio") state.targetZoom = Math.max(state.targetZoom, 2.4);
+      els.zoom.value = state.targetZoom;
+    }
+    renderDetails();
+    updateSearchResults(els.search.value);
+  }
+
+  function renderDetails(){
+    const b = state.selected;
+    els.dataType.textContent = b.type || "Body";
+    els.dataTitle.textContent = b.name;
+    els.dataDesc.textContent = b.desc || "";
+    const rows = [
+      ["Parent", b.parent || "—"],
+      ["Ring system", b.ring ? `${b.ring.name}: ${b.ring.desc}` : "—"],
+      ["Mass", b.mass ? `${b.mass} kg` : "—"],
+      ["Radius", b.radius ? `${fmt(b.radius)} km` : "—"],
+      ["Solar day", b.day ? `${fmt(b.day)} hours` : "—"],
+      ["Orbital period", b.period ? `${fmt(b.period)} days` : "—"],
+      ["Semi-major axis", b.sma ? `${fmt(b.sma)} AU` : "—"],
+      ["Periapsis", b.peri ? `${fmt(b.peri)} AU` : "—"],
+      ["Apoapsis", b.apo ? `${fmt(b.apo)} AU` : "—"],
+      ["Albedo", b.albedo ?? "—"],
+      ["Surface temp.", b.temp ? `${fmt(b.temp)} K` : "—"],
+      ["Surface gravity", b.gravity ? `${fmt(b.gravity)} m/s²` : "—"],
+      ["Axial tilt", b.tilt ? `${fmt(b.tilt)}°` : "—"],
+      ["Inclination", b.inc ? `${fmt(b.inc)}°` : "—"],
+      ["Orbital speed", b.speed ? `${fmt(b.speed)} km/s` : "—"]
+    ];
+    els.dataTable.innerHTML = rows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+
+    const kids = (children.get(b.name) || []).filter(k => k.name !== "Asteroid Belt");
+    if(kids.length){
+      els.hierarchy.innerHTML = kids.map(k => `<button data-name="${k.name}">${k.name}</button>`).join("");
+    } else if(b.parent){
+      const siblings = (children.get(b.parent) || []).filter(k => k.name !== b.name && k.name !== "Asteroid Belt").slice(0,12);
+      els.hierarchy.innerHTML = `<button data-name="${b.parent}">Parent: ${b.parent}</button>` + siblings.map(k => `<button data-name="${k.name}">${k.name}</button>`).join("");
+    } else {
+      const primaries = children.get("Atos").filter(k => k.type && !k.type.includes("Asteroid")).slice(0,12);
+      els.hierarchy.innerHTML = primaries.map(k => `<button data-name="${k.name}">${k.name}</button>`).join("");
+    }
+    els.hierarchy.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => selectBody(byName.get(btn.dataset.name), true)));
+  }
+
+  function updateSearchResults(q=""){
+    const needle = q.trim().toLowerCase();
+    let list = bodies.filter(b => b.class !== "belt");
+    if(needle) list = list.filter(b => b.name.toLowerCase().includes(needle) || (b.parent||"").toLowerCase().includes(needle) || (b.type||"").toLowerCase().includes(needle));
+    list = list.slice(0,24);
+    els.results.innerHTML = list.map(b => {
+      const selected = state.selected && state.selected.name === b.name;
+      return `<div class="result" data-name="${b.name}" style="${selected ? 'border-color:rgba(249,227,164,.6);background:rgba(249,227,164,.08)' : ''}">
+        <div>${b.name}<br><small>${b.type}${b.parent ? " · " + b.parent : ""}</small></div>
+        <small>${b.sma ? fmt(b.sma)+" AU" : ""}</small>
+      </div>`;
+    }).join("");
+    els.results.querySelectorAll(".result").forEach(el => el.addEventListener("click", () => selectBody(byName.get(el.dataset.name), true)));
+  }
+
+  function pickBody(clientX, clientY){
+    const mx = clientX*state.dpr, my = clientY*state.dpr;
+    const candidates = [];
+    for(const b of bodies){
+      if(b.class === "belt") continue;
+      if(b.class === "asteroid" && !els.showAsteroids.checked) continue;
+      if((b.class === "moon" || b.class === "bio") && !els.showMoons.checked) continue;
+      const pos = state.positions.get(b.name);
+      if(!pos) continue;
+      const p = project(pos);
+      const r = bodyRadiusPx(b)*state.dpr*Math.sqrt(state.zoom) + 7*state.dpr;
+      const d = Math.hypot(mx-p.x,my-p.y);
+      if(d < r) candidates.push({b,d,r});
+    }
+    candidates.sort((a,b) => a.d - b.d);
+    return candidates[0]?.b || null;
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    state.dragging = true;
+    state.focus = null;
+    state.dragStart = {x:e.clientX, y:e.clientY, ox:state.targetOffset.x, oy:state.targetOffset.y};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    state.pointer.x = e.clientX; state.pointer.y = e.clientY;
+    state.hover = pickBody(e.clientX,e.clientY);
+    if(state.dragging && state.dragStart){
+      state.targetOffset.x = state.dragStart.ox + (e.clientX - state.dragStart.x)/state.zoom;
+      state.targetOffset.y = state.dragStart.oy + (e.clientY - state.dragStart.y)/state.zoom;
+    }
+  });
+  canvas.addEventListener("pointerup", e => {
+    const moved = state.dragStart ? Math.hypot(e.clientX-state.dragStart.x,e.clientY-state.dragStart.y) : 0;
+    state.dragging = false;
+    if(moved < 5){
+      const b = pickBody(e.clientX,e.clientY);
+      if(b) selectBody(b, false);
+    }
+  });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    state.focus = null;
+    const before = unproject(e.clientX*state.dpr, e.clientY*state.dpr);
+    const factor = Math.exp(-e.deltaY * .001);
+    state.targetZoom = clamp(state.targetZoom * factor, .25, 6);
+    state.zoom = state.targetZoom;
+    const after = unproject(e.clientX*state.dpr, e.clientY*state.dpr);
+    state.targetOffset.x += after.x-before.x;
+    state.targetOffset.y += after.y-before.y;
+    els.zoom.value = state.targetZoom;
+    updateLabels();
+  }, {passive:false});
+
+  els.playPause.addEventListener("click", () => {
+    state.running = !state.running;
+    els.playPause.textContent = state.running ? "Pause" : "Play";
+  });
+  els.resetView.addEventListener("click", () => {
+    state.focus = null;
+    state.targetZoom = .82;
+    state.targetOffset.x = 0; state.targetOffset.y = 0;
+    els.zoom.value = .82;
+    state.trails.clear();
+    updateLabels();
+  });
+  els.todayView.addEventListener("click", () => selectBody(byName.get("Atos"), true));
+  els.speed.addEventListener("input", () => {
+    state.speed = Number(els.speed.value);
+    updateLabels();
+  });
+  els.zoom.addEventListener("input", () => {
+    state.focus = null;
+    state.targetZoom = Number(els.zoom.value);
+    updateLabels();
+  });
+  els.distanceMode.addEventListener("change", () => { state.trails.clear(); updateLabels(); });
+  els.sizeMode.addEventListener("change", updateLabels);
+  [els.showLabels,els.showOrbits,els.showTrails,els.showMoons,els.showRings,els.showAsteroids,els.showInclination].forEach(el => {
+    el.addEventListener("change", () => { if(el === els.showTrails) state.trails.clear(); });
+  });
+  els.search.addEventListener("input", () => updateSearchResults(els.search.value));
+  addEventListener("keydown", e => {
+    if(e.code === "Space" && document.activeElement !== els.search){
+      e.preventDefault();
+      state.running = !state.running;
+      els.playPause.textContent = state.running ? "Pause" : "Play";
+    }
+  });
+
+  updateLabels();
+  renderDetails();
+  updateSearchResults("");
+})();
+</script>
+</body>
+</html>
